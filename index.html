@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mundo Aventura Escolar - Comunicación</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#c7d2fe,#dbeafe,#fbcfe8);min-height:100vh;display:flex;justify-content:center;align-items:center}
+.contenedor{width:92%;max-width:1000px;background:rgba(255,255,255,.95);border-radius:25px;padding:30px;box-shadow:0 20px 40px rgba(0,0,0,.15)}
+.titulo{text-align:center;color:#4338ca;font-size:40px;font-weight:bold}
+.sub{text-align:center;color:#555;margin-bottom:20px}.info{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.card{padding:12px;border-radius:15px;text-align:center;font-weight:bold;background:#eef2ff}.pregunta{background:linear-gradient(90deg,#6366f1,#8b5cf6);color:#fff;padding:30px;border-radius:25px;margin-bottom:20px}
+.opciones{display:grid;grid-template-columns:1fr 1fr;gap:15px}button{padding:18px;border:none;border-radius:18px;font-size:18px;font-weight:bold;cursor:pointer;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.1);transition:.3s}button:hover{transform:scale(1.04)}
+#mensaje{text-align:center;font-size:28px;font-weight:bold;margin-top:20px}.final{text-align:center;padding:30px}@keyframes flotar{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <div id="mapaMundos" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+    <div class="card">🌳 Fácil</div><div class="card">🏰 Intermedio</div><div class="card">🌋 Difícil</div><div class="card">🔒 Secreto</div>
+  </div>
+  <div class="titulo">🌎🎮 Mundo Aventura</div>
+  <div class="sub">Comunicación Primaria - Respuestas Dinámicas</div>
+  
+  <div style="text-align:center;margin:10px 0 15px;"><button id="btnAudio" onclick="toggleAudio()" style="background:#4338ca;color:white;">🔊 Música ON</button></div>
+
+  <div style="display:flex;justify-content:center;align-items:center;gap:15px;margin:10px 0 20px;">
+    <div id="avatar" style="font-size:60px;animation:flotar 2s infinite ease-in-out;">🧙‍♂️</div>
+    <div style="flex:1;">
+      <div style="height:22px;background:#e5e7eb;border-radius:20px;overflow:hidden;">
+        <div id="barra" style="height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#3b82f6);"></div>
+      </div>
+      <small>Tu progreso en la aventura</small>
+    </div>
+  </div>
+
+  <div id="juego"></div>
+  <div id="medallas" style="text-align:center;margin-top:15px;font-size:32px;"></div>
+  <div id="misiones" style="text-align:center;margin-top:10px;font-weight:bold;color:#4338ca;"></div>
+  <div id="ranking" style="margin-top:20px;padding:15px;background:#f8fafc;border-radius:18px;"></div>
+</div>
+
+<script>
+// Banco de datos organizado por categorías para generar distractores aleatorios
+const categorias = {
+  'Comprensión': ['Libro', 'Pelota', 'Cuaderno', 'Pan', 'Leche', 'Jugo', 'Cometa', 'Trompo', 'Aula', 'Patio', 'Casa', 'Río', 'Flor', 'Montaña'],
+  'Sinónimos': ['Feliz', 'Triste', 'Lento', 'Veloz', 'Pesado', 'Hermoso', 'Feo', 'Seco', 'Empezar', 'Dormir', 'Parar', 'Gigante', 'Pequeño', 'Corto', 'Chico', 'Grande', 'Conversar', 'Callar'],
+  'Antónimos': ['Bajo', 'Alto', 'Grande', 'Fuerte', 'Caliente', 'Frío', 'Helado', 'Suave', 'Noche', 'Día', 'Tarde', 'Cerrar', 'Abrir', 'Entrar', 'Subir', 'Bajar', 'Sucio', 'Limpio'],
+  'Gramática': ['Salta', 'Corre', 'Mesa', 'Silla', 'Perro', 'Gato', 'Lima', 'Cantar', 'Jugar', 'Rojo', 'Grande', 'Bonito', 'Niños', 'Ciudad'],
+  'Sílabas': ['ca-mi-se-ta', 'ma-ri-po-sa', 'e-le-fan-te', 'ven-ta-na', 'la-pi-ce-ro', 'com-pu-ta-do-ra'],
+  'Vocales': ['1', '2', '3', '4', '5', '6']
+};
+
+const bancoBase = [
+  ['Comprensión','Luis lee un libro. ¿Qué lee?','Libro'],
+  ['Comprensión','Ana compra pan en la tienda. ¿Qué compra?','Pan'],
+  ['Sinónimos','Sinónimo de alegre','Feliz'],
+  ['Sinónimos','Sinónimo de rápido','Veloz'],
+  ['Antónimos','Antónimo de alto','Bajo'],
+  ['Antónimos','Antónimo de frío','Caliente'],
+  ['Sílabas','Separa “camiseta”','ca-mi-se-ta'],
+  ['Sílabas','Separa “mariposa”','ma-ri-po-sa'],
+  ['Oraciones','¿Cuál oración está correcta?','La niña canta'],
+  ['Oraciones','¿Cuál está bien escrita?','El sol brilla'],
+  ['Vocales','¿Cuántas vocales tiene “escuela”?','4'],
+  ['Lectura','Juan come una manzana. ¿Qué come?','Manzana'],
+  ['Gramática','¿Cuál es un verbo?','Salta'],
+  ['Gramática','¿Cuál es un sustantivo?','Mesa'],
+  ['Puntuación','¿Qué signo va al final de una pregunta?','?'],
+  ['Comprensión','El pez nada en el río. ¿Dónde nada?','Río'],
+  ['Antónimos','Antónimo de limpio','Sucio'],
+  ['Lectura','El niño usa paraguas. ¿Qué usa?','Paraguas']
+];
+
+// Función para obtener distractores aleatorios que no sean la respuesta correcta
+function obtenerOpciones(tipo, correcta) {
+  let opciones = [correcta];
+  let posiblesDistractores = categorias[tipo] || ['Azul', 'Verde', 'Rojo', 'Salto', 'Corro'];
+  
+  // Filtrar la respuesta correcta de los posibles distractores
+  let filtrados = posiblesDistractores.filter(op => op !== correcta);
+  
+  // Mezclar y tomar 2
+  filtrados.sort(() => Math.random() - 0.5);
+  opciones.push(filtrados[0], filtrados[1]);
+  
+  // Mezclar las 3 opciones finales para que la correcta no siempre sea la primera
+  return opciones.sort(() => Math.random() - 0.5);
+}
+
+// Generar lista de preguntas procesadas
+const preguntas = bancoBase.map(item => {
+  return {
+    tipo: item[0],
+    pregunta: item[1],
+    correcta: item[2],
+    opciones: obtenerOpciones(item[0], item[2]),
+    nivel: 'Aventura'
+  };
+}).sort(() => Math.random() - 0.5);
+
+// Lógica de Audio y Juego (similar a la original pero limpia)
+const musicaFondo = new Audio('https://cdn.pixabay.com/download/audio/2022/03/10/audio_0e3a9c4c67.mp3?filename=children-background-music-110997.mp3');
+musicaFondo.loop=true; musicaFondo.volume=.2;
+let audioActivo=false;
+
+let jugador = localStorage.getItem('jugadorNombre') || prompt('👦 Ingresa tu nombre');
+if(jugador) localStorage.setItem('jugadorNombre', jugador);
+
+let indice=0, puntaje=0, estrellas=0, tiempo=15, intervalo;
+
+function toggleAudio(){
+  const btn=document.getElementById('btnAudio'); 
+  if(!audioActivo){musicaFondo.play(); audioActivo=true; btn.textContent='🔊 Música ON';} 
+  else {musicaFondo.pause(); audioActivo=false; btn.textContent='🔇 Música OFF';}
+}
+
+function render(){
+  actualizarProgreso();
+  const juego=document.getElementById('juego');
+  
+  if(indice >= preguntas.length){
+    juego.innerHTML=`<div class="final"><h1>🌎🏆 ¡Misión Cumplida!</h1><p>${jugador}, lograste ${puntaje} puntos.</p><button onclick="location.reload()">🔄 Volver a jugar</button></div>`;
+    return;
+  }
+
+  const p = preguntas[indice];
+  // IMPORTANTE: Regeneramos opciones cada vez que se renderiza para que cambien si repite el nivel
+  const opcionesDinamicas = obtenerOpciones(p.tipo, p.correcta);
+
+  juego.innerHTML=`
+    <div class="info">
+      <div class="card">⭐ ${estrellas}</div>
+      <div class="card">🏆 ${puntaje}</div>
+      <div class="card">⏰ <span id="tiempo">${tiempo}</span>s</div>
+      <div class="card">🧩 ${p.tipo}</div>
+    </div>
+    <div class="pregunta">
+      <h2>${p.pregunta}</h2>
+    </div>
+    <div class="opciones">
+      ${opcionesDinamicas.map(op => `<button onclick="responder('${op}', '${p.correcta}')">${op}</button>`).join('')}
+    </div>
+    <div id="mensaje"></div>`;
+  iniciarTiempo();
+}
+
+function iniciarTiempo(){
+  clearInterval(intervalo);
+  intervalo=setInterval(()=>{
+    tiempo--;
+    const t=document.getElementById('tiempo');
+    if(t) t.textContent=tiempo;
+    if(tiempo<=0){ clearInterval(intervalo); siguiente(); }
+  },1000);
+}
+
+function responder(elegida, correcta){
+  const msg=document.getElementById('mensaje');
+  if(elegida === correcta){
+    puntaje++; estrellas++;
+    msg.innerHTML='<span style="color:#22c55e">✨ ¡Correcto! ✨</span>';
+  } else {
+    msg.innerHTML='<span style="color:#ef4444">❌ ¡Casi! La respuesta era: '+correcta+'</span>';
+  }
+  clearInterval(intervalo);
+  setTimeout(siguiente, 1500);
+}
+
+function siguiente(){
+  indice++;
+  tiempo=15;
+  render();
+}
+
+function actualizarProgreso(){
+  const porcentaje=(indice/preguntas.length)*100;
+  const barra=document.getElementById('barra');
+  if(barra) barra.style.width=porcentaje+'%';
+  
+  const mis=document.getElementById('misiones');
+  let mundo='🌳 Bosque de Letras';
+  if(indice > 5) mundo='🏰 Castillo Gramatical';
+  if(indice > 12) mundo='🌋 Volcán de Retos';
+  mis.innerHTML='📍 Ubicación: ' + mundo;
+}
+
+render();
+</script>
+</body>
+</html>
